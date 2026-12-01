@@ -4,7 +4,7 @@
 #   Code #1: Exercise 1 (the statistics collector: exact counters)
 #   Code #2: Exercise 2 (the buffer manager: the right page in the reply segment)
 #   Code #3: Exercise 3 (the query queue: served, then shut down with Ctrl+C)
-#   Code #4: Exercise 4 (priorities: idle, then 1, 2, 3)
+#   Code #4: Exercise 4 (priorities: a batch executed 1s, then 2s, then 3s)
 #   Code #5: Exercise 5 (the result set: data in memory, a notification in the queue)
 # Every code is bound to the user and machine that obtained it.
 

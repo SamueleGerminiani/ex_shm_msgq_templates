@@ -12,7 +12,7 @@ ex_shm_msgq_templates/
 ├── ese_1/     <- Exercise 1: the statistics collector (shared memory, fork)
 ├── ese_2/     <- Exercise 2: the buffer manager (two programs, two segments)
 ├── ese_3/     <- Exercise 3: the query queue (two programs)
-├── ese_4/     <- Exercise 4: priorities and an idle postmaster
+├── ese_4/     <- Exercise 4: a batch of queries executed by priority
 ├── ese_5/     <- Exercise 5: the result set (memory + queue)
 └── report/    <- the release report (needs the 5 confirmation codes)
 ```

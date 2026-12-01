@@ -74,26 +74,40 @@ static void reveal(int number, unsigned int key, const unsigned char *enc, int l
     printf("\n*** Release report, code #%d of 5: \"%s\" ***\n", number, bound);
 }
 
-/* Code #4: the postmaster idled at least once on an empty queue and then
- * served three queries in priority order (1, 2, 3), not in arrival order */
+/* Code #4: a batch of at least six queries, all queued before the first
+ * receive, executed by priority (the types never decrease) although they
+ * did not arrive in that order (the sequence numbers in the text do) */
 static long types[64];
-static int served = 0, idles = 0;
+static int seqs[64];
+static int served = 0, waits = 0;
 
-void report_served(long type) {
-    if (served < 64)
+void report_served(long type, const char *sql) {
+    if (served < 64) {
         types[served] = type;
+        seqs[served] = (sql != NULL && sql[0] == '#') ? atoi(sql + 1) : 0;
+    }
     served++;
 }
 
-void report_idle(void) {
-    idles++;
+void report_waiting(void) {
+    waits++;
 }
 
 void report_check(int msqid, int expected) {
     static const unsigned char enc[] = {0x89, 0x20, 0x74, 0xee, 0xdd, 0xc8, 0x14};
     struct msqid_ds ds;
-    int ok = expected >= 3 && served == expected && idles >= 1 &&
-             types[0] == 1 && types[1] == 2 && types[2] == 3;
+    int ok = expected >= 6 && expected <= 64 && served == expected && waits >= 1;
+    int reordered = 0;
+    for (int i = 1; ok && i < served; i++) {
+        if (types[i] < types[i - 1])
+            ok = 0;             /* not by priority */
+        if (seqs[i] < seqs[i - 1])
+            reordered = 1;      /* the arrival order was not kept */
+    }
+    if (ok && !reordered) {
+        printf("report: the queries happened to arrive already sorted by priority, run the client again\n");
+        ok = 0;
+    }
     if (ok && (msgctl(msqid, IPC_STAT, &ds) == -1 || ds.msg_qnum != 0 || ds.msg_lrpid != getpid()))
         ok = 0;
     unsigned int key = mix(mix(FNV_START, 0x64), ok);

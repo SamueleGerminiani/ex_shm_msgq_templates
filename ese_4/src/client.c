@@ -10,18 +10,24 @@
 #include "errExit.h"
 #include "query.h"
 
+// The text of a query of each priority (given)
+static const char *SQL[] = {
+    "SELECT * FROM accounts WHERE id = 7",      // 1: interactive
+    "COPY accounts TO '/backup/accounts.csv'",  // 2: batch
+    "VACUUM accounts",                          // 3: maintenance
+};
+
 int main(int argc, char *argv[]) {
     // Check command line input arguments using 'argc'
-    if (argc != 3) {
-        printf("Usage: %s <priority 1|2|3> \"<sql>\"\n", argv[0]);
+    if (argc != 2) {
+        printf("Usage: %s <queries>\n", argv[0]);
         return 1;
     }
 
-    // Convert argv[1] to an integer using 'atoi': the priority of the
-    // query, 1 (interactive), 2 (batch) or 3 (maintenance)
-    long priority = 0;
-    if (priority < 1 || priority > 3) {
-        printf("The priority must be 1, 2 or 3!\n");
+    // Convert argv[1] to an integer using 'atoi': the queries to send
+    int queries = 0;
+    if (queries <= 0 || queries > 64) {
+        printf("The number of queries must be between 1 and 64!\n");
         return 1;
     }
 
@@ -36,19 +42,28 @@ int main(int argc, char *argv[]) {
     int msqid = -1;
 
 
-    // Fill the message: the priority as type, the PID of this process, the
-    // text of argv[2] copied with 'strncpy' into sql (at most sizeof(q.sql) - 1
-    // characters, then the terminator)
-    struct query q;
+    // Seed the random number generator with the PID using 'srand'
+
+
+    for (int k = 1; k <= queries; k++) {
+        // Draw the priority at random using 'rand': 1, 2 or 3
+        long priority = 1;
+
+        // Fill the message: the priority as type, the PID of this process,
+        // the text "#<k> <SQL[priority - 1]>" written with 'snprintf' into
+        // sql (at most sizeof(q.sql) characters): k is the arrival order
+        struct query q;
 
 
 
 
+        // Send it using 'msgsnd' with the size QUERY_SIZE and flags 0
+        // (use 'errExit' if it fails)
 
-    // Send it using 'msgsnd' with the size QUERY_SIZE and flags 0
-    // (use 'errExit' if it fails)
 
+        printf("client %d: sent #%d [priority %ld]\n", getpid(), k, priority);
+    }
 
-    printf("client %d: query sent to the postmaster\n", getpid());
+    printf("client %d: %d queries sent to the postmaster\n", getpid(), queries);
     return 0;
 }

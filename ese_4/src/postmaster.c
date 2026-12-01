@@ -1,4 +1,3 @@
-#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/ipc.h>
@@ -34,42 +33,42 @@ int main(int argc, char *argv[]) {
     int msqid = -1;
 
 
-    printf("postmaster %d: queue %d ready, executing %d queries by priority\n", getpid(), msqid, queries);
+    printf("postmaster %d: queue %d ready, waiting for %d queries\n", getpid(), msqid, queries);
     fflush(stdout);
 
-    int served = 0;
-    while (served < queries) {
+    // Wait until the whole batch is on the queue: read the number of
+    // messages waiting with 'msgctl' and IPC_STAT (field msg_qnum of a
+    // struct msqid_ds; use 'errExit' if it fails). While it is below
+    // queries, print "waiting: <n> of <queries> queries queued", call
+    // report_waiting (given) and 'sleep' 1 second, then read it again
+    struct msqid_ds ds;
+    do {
+
+
+
+
+
+
+
+
+    } while (0 /*change this*/);
+
+    printf("all %d queries queued, executing by priority\n", queries);
+    fflush(stdout);
+
+    for (int served = 0; served < queries; served++) {
         // Receive the most urgent query using 'msgrcv': size QUERY_SIZE,
-        // type -3 (the lowest type not above 3), flags IPC_NOWAIT.
-        // If it fails with errno ENOMSG the queue is empty: read the queue
-        // length with 'msgctl' and IPC_STAT (field msg_qnum of a struct
-        // msqid_ds), print "idle: no queries (queue length <n>)", call
-        // report_idle (given), 'sleep' 2 seconds and try again.
-        // Any other error is fatal (errExit)
+        // type -3 (the lowest type not above 3), flags 0 (use 'errExit')
         struct query q;
-        if (1 /*change this*/) {
 
-
-
-
-
-
-
-
-
-
-
-        }
 
         // Execute the query (given)
         printQuery(&q);
-        report_served(q.mtype);
-        served++;
-        sleep(1);
+        report_served(q.mtype, q.sql);
     }
 
-    // Release report (given): reveals code #4 when the three queries sent
-    // during an idle period were executed by priority
+    // Release report (given): reveals code #4 when a batch of at least six
+    // queries was executed by priority, not in the order of arrival
     report_check(msqid, queries);
 
     // Remove the queue using 'msgctl' and IPC_RMID (use 'errExit' if it fails)
